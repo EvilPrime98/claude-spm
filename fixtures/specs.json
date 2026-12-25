@@ -1,0 +1,82 @@
+[
+  {
+    "spec": "owner/repo",
+    "url": "https://github.com/owner/repo.git",
+    "ref": null,
+    "subdir": null
+  },
+  {
+    "spec": "owner/repo#v1",
+    "url": "https://github.com/owner/repo.git",
+    "ref": "v1",
+    "subdir": null
+  },
+  {
+    "spec": "owner/repo/skills/x",
+    "url": "https://github.com/owner/repo.git",
+    "ref": null,
+    "subdir": "skills/x"
+  },
+  {
+    "spec": "owner/repo/skills/x/#v1",
+    "url": "https://github.com/owner/repo.git",
+    "ref": "v1",
+    "subdir": "skills/x"
+  },
+  {
+    "spec": "https://github.com/o/r",
+    "url": "https://github.com/o/r",
+    "ref": null,
+    "subdir": null
+  },
+  {
+    "spec": "https://github.com/o/r.git",
+    "url": "https://github.com/o/r.git",
+    "ref": null,
+    "subdir": null
+  },
+  {
+    "spec": "https://github.com/o/r/tree/main/a/b",
+    "url": "https://github.com/o/r.git",
+    "ref": "main",
+    "subdir": "a/b"
+  },
+  {
+    "spec": "https://github.com/o/r.git/tree/dev",
+    "url": "https://github.com/o/r.git",
+    "ref": "dev",
+    "subdir": null
+  },
+  {
+    "spec": "https://github.com/o/r/tree/main/a#v2",
+    "url": "https://github.com/o/r.git",
+    "ref": "v2",
+    "subdir": "a"
+  },
+  {
+    "spec": "git@host:o/r.git",
+    "url": "git@host:o/r.git",
+    "ref": null,
+    "subdir": null
+  },
+  {
+    "spec": "https://example.com/deep/path/repo.git#abc",
+    "url": "https://example.com/deep/path/repo.git",
+    "ref": "abc",
+    "subdir": null
+  },
+  {
+    "spec": "owner/répo",
+    "url": "owner/répo",
+    "ref": null,
+    "subdir": null
+  },
+  {
+    "spec": "o/r/../x",
+    "error": true
+  },
+  {
+    "spec": "https://github.com/o/r/tree/main/a/../b",
+    "error": true
+  }
+]

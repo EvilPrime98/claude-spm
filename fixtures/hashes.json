@@ -1,0 +1,56 @@
+[
+  {
+    "name": "one file",
+    "tree": {
+      "SKILL.md": "body\n"
+    },
+    "hash": "a6e83ef49f9ca507"
+  },
+  {
+    "name": "nested folders",
+    "tree": {
+      "SKILL.md": "a",
+      "scripts/run.sh": "b",
+      "ref/a/b.md": "c"
+    },
+    "hash": "d2cb6f8255745507"
+  },
+  {
+    "name": "spaces",
+    "tree": {
+      "notes.md": "1",
+      "notes 2.md": "2",
+      "SKILL.md": "3"
+    },
+    "hash": "5764c4fffc02800a"
+  },
+  {
+    "name": "accents and case",
+    "tree": {
+      "école.md": "1",
+      "notes.md": "2",
+      "Zeta.md": "3"
+    },
+    "hash": "0bca66ad2f216815"
+  },
+  {
+    "name": "punctuation",
+    "tree": {
+      "_a": "1",
+      "-a": "2",
+      ".a": "3",
+      "a": "4",
+      "a.b": "5",
+      "a_b": "6"
+    },
+    "hash": "e15164fed2ae53a9"
+  },
+  {
+    "name": "git is ignored",
+    "tree": {
+      "SKILL.md": "a",
+      ".git/HEAD": "ref"
+    },
+    "hash": "cd5d7e06301f25d7"
+  }
+]

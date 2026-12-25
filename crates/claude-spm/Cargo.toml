@@ -1,0 +1,24 @@
+[package]
+name = "claude-spm"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Skill package manager for Claude Code: install skills from git repos into a project's .claude/skills"
+license = "MIT"
+repository = "https://github.com/EvilPrime98/claude-spm"
+readme = "README.md"
+keywords = ["claude", "claude-code", "skills", "package-manager"]
+categories = ["development-tools"]
+
+[dependencies]
+dirs = "6"
+icu_collator = "2"
+regex = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "blocking"] }
+serde = { version = "1", features = ["derive"] }
+# `preserve_order` keeps the key order of the user's settings.json when it is rewritten.
+serde_json = { version = "1", features = ["preserve_order"] }
+sha1 = "0.10"
+sha2 = "0.10"
+thiserror = "2"
+tracing = "0.1"

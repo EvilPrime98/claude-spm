@@ -1,0 +1,90 @@
+[
+  {
+    "name": "unused and overlapping skills",
+    "tree": {
+      "project/.claude/skills/used/SKILL.md": "---\nname: used\ndescription: Review pull request code changes for bugs and style\n---\nbody\n",
+      "project/.claude/skills/twin/SKILL.md": "---\nname: twin\ndescription: Review pull request code changes for bugs and style issues\n---\nbody\n",
+      "project/.claude/skills/idle/SKILL.md": "---\nname: idle\ndescription: Draw chess boards from notation\n---\nbody\n",
+      "global/shared/SKILL.md": "---\nname: idle\ndescription: shadowed by the project\n---\nbody\n",
+      "global/off/SKILL.md": "---\nname: off\ndescription: turned off\n---\nbody\n",
+      "global/folded/SKILL.md": "---\nname: folded\ndescription: >\n  first part\n  second part\n---\nbody\n"
+    },
+    "manifest": {
+      "repos": [],
+      "skills": {
+        "used": "o/r"
+      }
+    },
+    "overrides": {
+      "off": "off"
+    },
+    "counts": {
+      "used": 2,
+      "twin": 1
+    },
+    "hasUsage": true,
+    "expected": {
+      "skills": [
+        {
+          "name": "twin",
+          "source": "project",
+          "descriptionTokens": 16,
+          "bodyTokens": 2,
+          "uses": 1,
+          "reasons": ["overlaps used (79%)"]
+        },
+        {
+          "name": "used",
+          "source": "spm",
+          "descriptionTokens": 14,
+          "bodyTokens": 2,
+          "uses": 2,
+          "reasons": []
+        },
+        {
+          "name": "idle",
+          "source": "project",
+          "descriptionTokens": 9,
+          "bodyTokens": 2,
+          "uses": 0,
+          "reasons": ["unused"]
+        },
+        {
+          "name": "folded",
+          "source": "global",
+          "descriptionTokens": 8,
+          "bodyTokens": 2,
+          "uses": 0,
+          "reasons": ["unused"]
+        }
+      ],
+      "advised": false
+    }
+  },
+  {
+    "name": "heavy global skills without transcripts",
+    "tree": {
+      "global/big/SKILL.md": "---\nname: big\ndescription: word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word \n---\nbody\n"
+    },
+    "manifest": {
+      "repos": [],
+      "skills": {}
+    },
+    "overrides": {},
+    "counts": {},
+    "hasUsage": false,
+    "expected": {
+      "skills": [
+        {
+          "name": "big",
+          "source": "global",
+          "descriptionTokens": 751,
+          "bodyTokens": 2,
+          "uses": 0,
+          "reasons": []
+        }
+      ],
+      "advised": true
+    }
+  }
+]

@@ -24,3 +24,22 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check
       - run: pnpm test
+
+  crate:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        # The crate's minimum version, and the newest.
+        toolchain: ["1.88", stable]
+    defaults:
+      run:
+        working-directory: crates/claude-spm
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install ${{ matrix.toolchain }} --profile minimal --component clippy,rustfmt
+      - run: cargo +${{ matrix.toolchain }} test --locked
+      - if: matrix.toolchain == 'stable'
+        run: cargo +stable fmt --check
+      - if: matrix.toolchain == 'stable'
+        run: cargo +stable clippy --locked --all-targets -- -D warnings

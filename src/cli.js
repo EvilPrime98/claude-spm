@@ -1,9 +1,9 @@
 import fs from "node:fs/promises";
 import path from "node:path";
-import { globalSkillsDir, projectPaths } from "./paths.js";
+import { claudeHome, globalSkillsDir, projectPaths } from "./paths.js";
 import { getMarket, markets, parseMarketRef } from "./markets/index.js";
-import { entrySpec, loadPool, pickCandidate, repoKey, repoSpecs } from "./repo.js";
-import { buildReport, disableGlobal, formatReport, readOverrides, usageCounts } from "./doctor.js";
+import { entrySpec, loadPool, pickCandidate, remoteHead, repoKey, repoSpecs } from "./repo.js";
+import { buildReport, disableGlobal, formatReport, usageCounts } from "./doctor.js";
 import { confirm, formatReview, inspectSkill } from "./review.js";
 import {
   listSkills,
@@ -18,6 +18,13 @@ import {
   syncOverrides,
   removeOverrides,
   assertSafeName,
+  compareNames,
+  readOverrides,
+  setOverride,
+  listGlobals,
+  listInherited,
+  syncInherited,
+  restoreInherited,
 } from "./store.js";
 
 const HELP = `spm - install Claude skills from GitHub repos into a project
@@ -32,11 +39,15 @@ Usage:
                                 from the first repo that has them (alias: i, add)
   spm install                   recreate .claude/skills from spm.json (like npm install)
   spm uninstall <skill...>      remove skills from the project (alias: rm, remove)
+  spm enable <skill...>         turn skills on for this project (--all: every global skill)
+  spm disable <skill...>        turn skills off for this project (--all: every global skill)
   spm install <market>:<skill>  review and install a skill found on a market (e.g. skillsmp:author/name);
                                 it is pinned to the reviewed commit in spm.json
   spm update [skill...]         re-copy installed skills from the repo (market skills stay on
                                 their pinned commit unless --latest)
-  spm list                      skills installed in this project (alias: ls)
+  spm list                      skills installed in this project (alias: ls); --all adds the
+                                global and inherited ones
+  spm outdated                  market skills whose repo has moved past the pinned commit
   spm available [filter]        skills available in the pool
   spm search <term>             search the skill markets (${Object.keys(markets).join(", ")})
   spm doctor                    report what the skills Claude sees cost in context, then offer to
@@ -46,6 +57,10 @@ Options:
   -f, --force      overwrite a skill that already exists locally
   --from <repo>    with install: take the skills from this repo of the pool, or from a market id
   --market <id>    with search: only query this market
+  --all            with list, enable and disable: see above
+  --use-global     with uninstall: also turn the global skill of that name back on
+  --stop-inheritance, --no-stop-inheritance
+                   with init: hide (or show again) the skills of parent folders
   --latest         with update: move market skills to the newest commit (asks to review it)
   -g, --global     with install: copy the skills into the global skills folder (no spm.json,
                    nothing recorded; spm-isolated projects still hide them)
@@ -68,23 +83,36 @@ async function load(p) {
   return { manifest: await readManifest(p.manifest), state: await readState(p.state) };
 }
 
+/** The arguments of the inheritance functions for a project. */
+const inheritance = (p) => ({
+  project: path.dirname(p.manifest),
+  settingsFile: p.settings,
+  globalDir: globalSkillsDir(),
+  claudeDir: claudeHome(),
+  localDir: p.skillsDir,
+});
+
 async function save(p, { manifest, state }) {
   await writeManifest(p.manifest, manifest);
   await writeState(p.state, state);
-  if (!manifest.isolate) return;
-  await syncOverrides({
-    settingsFile: p.settings,
-    globalDir: globalSkillsDir(),
-    localDir: p.skillsDir,
-  });
+  if (manifest.isolate) {
+    await syncOverrides({
+      settingsFile: p.settings,
+      globalDir: globalSkillsDir(),
+      localDir: p.skillsDir,
+    });
+  }
+  if (manifest.stopInheritance) await syncInherited(inheritance(p));
 }
 
-async function init(p, { isolate, repo } = {}) {
+async function init(p, { isolate, stopInheritance, repo } = {}) {
   await fs.mkdir(p.skillsDir, { recursive: true });
   const cfg = await load(p);
   if (repo) cfg.manifest.repos = withRepo(cfg.manifest.repos, repo);
   if (isolate !== undefined) cfg.manifest.isolate = isolate;
+  if (stopInheritance !== undefined) cfg.manifest.stopInheritance = stopInheritance;
   await save(p, cfg);
+  if (stopInheritance === false) await restoreInherited(inheritance(p));
   if (isolate === false) await removeOverrides(p.settings, globalSkillsDir());
   return cfg.manifest;
 }
@@ -140,6 +168,13 @@ async function approve(info, src, yes) {
   return false;
 }
 
+/** The clone is shared; makes sure what is copied is what was shown. */
+async function assertReviewed(name, src, hash) {
+  if ((await hashDir(src)) !== hash) {
+    throw new Error(`✗ ${name}: changed since it was reviewed, not installing`);
+  }
+}
+
 async function installFromMarket(p, cfg, { market, id }, { force, yes }) {
   const { manifest, state } = cfg;
   const hit = await getMarket(market).resolve(id);
@@ -159,8 +194,11 @@ async function installFromMarket(p, cfg, { market, id }, { force, yes }) {
   const hash = await hashDir(found.src);
   const info = { name, repo: hit.repo, sha: found.sha, hash, market };
   if (!(await approve(info, found.src, yes))) return;
+  await assertReviewed(name, found.src, hash);
   await fs.mkdir(p.skillsDir, { recursive: true });
   await copySkill(found.src, dest);
+  // A global install has no project whose overrides could hide the skill.
+  if (p.settings) await restoreInherited(inheritance(p), name);
   manifest.skills[name] = { repo: hit.repo, ref: found.sha, market };
   state.skills[name] = { hash, sha: found.sha };
   console.log(`✓ ${name}`);
@@ -235,6 +273,7 @@ async function install(allNames, { force, from, yes }) {
     }
     await copySkill(found.src, dest);
     state.skills[name] = { hash: await hashDir(dest), sha: found.sha };
+    await restoreInherited(inheritance(p), name);
     console.log(`✓ ${name}`);
   }
   await save(p, cfg);
@@ -306,7 +345,7 @@ async function installGlobal(allNames, { force, from, yes }) {
   }
 }
 
-async function uninstall(names) {
+async function uninstall(names, { useGlobal } = {}) {
   if (!names.length) throw new Error("usage: spm uninstall <skill...>");
   names.forEach(assertSafeName);
   const p = projectPaths();
@@ -325,6 +364,10 @@ async function uninstall(names) {
     console.log(`✓ removed ${name}`);
   }
   await save(p, cfg);
+  if (!useGlobal) return;
+  for (const name of names) {
+    if (!(await exists(path.join(p.skillsDir, name)))) await setOverride(p.settings, name, false);
+  }
 }
 
 /**
@@ -398,6 +441,11 @@ async function update(names, { latest, yes }) {
     const repoHash = await hashDir(found.src);
     const localHash = (await exists(dest)) ? await hashDir(dest) : null;
     const moved = market && latest && found.sha !== entry.ref;
+    // Nothing newer exists, so nothing is worth overwriting the edits for.
+    if (market && latest && !moved && localHash && repoHash !== localHash) {
+      console.log(`• ${name}: already at the latest commit, local edits kept`);
+      continue;
+    }
     if (repoHash === localHash) {
       if (moved) entry.ref = found.sha;
       state.skills[name] = { hash: repoHash, sha: found.sha };
@@ -407,6 +455,7 @@ async function update(names, { latest, yes }) {
     if (moved) {
       const info = { name, repo: entry.repo, sha: found.sha, hash: repoHash, market: entry.market };
       if (!(await approve({ ...info, from: entry.ref }, found.src, yes))) continue;
+      await assertReviewed(name, found.src, repoHash);
       entry.ref = found.sha;
     }
     const edited = localHash && localHash !== state.skills[name]?.hash;
@@ -417,10 +466,10 @@ async function update(names, { latest, yes }) {
   await save(p, cfg);
 }
 
-async function list() {
+async function list({ all }) {
   const p = projectPaths();
   const local = await listSkills(p.skillsDir);
-  if (!local.length) return console.log("No skills installed in this project.");
+  if (!local.length) console.log("No skills installed in this project.");
   const { state } = await load(p);
   for (const name of local) {
     const tracked = state.skills[name];
@@ -431,6 +480,63 @@ async function list() {
         : "";
     console.log(`${name}${flag}`);
   }
+  if (!all) return;
+  const off = (enabled) => (enabled ? "" : " (off)");
+  const globals = await listGlobals({
+    settingsFile: p.settings,
+    globalDir: globalSkillsDir(),
+    localDir: p.skillsDir,
+  });
+  if (globals.length) console.log("\nGlobal:");
+  for (const { name, enabled } of globals) console.log(`${name}${off(enabled)}`);
+  const inherited = await listInherited(inheritance(p));
+  if (inherited.length) console.log("\nInherited:");
+  for (const { name, enabled, source } of inherited) {
+    console.log(`${name}${off(enabled)}  from ${source}`);
+  }
+}
+
+/** Turns skills on or off through the project's `skillOverrides`. */
+async function setEnabled(names, enabled, { all }) {
+  const verb = enabled ? "enable" : "disable";
+  if (!names.length === !all) throw new Error(`usage: spm ${verb} <skill...> | --all`);
+  const p = projectPaths();
+  const { manifest } = await load(p);
+  const targets = all
+    ? (
+        await listGlobals({
+          settingsFile: p.settings,
+          globalDir: globalSkillsDir(),
+          localDir: p.skillsDir,
+        })
+      ).map((g) => g.name)
+    : names;
+  for (const name of targets) {
+    await setOverride(p.settings, name, !enabled);
+    console.log(`✓ ${verb}d ${name}`);
+  }
+  if (manifest.stopInheritance) await syncInherited(inheritance(p));
+}
+
+async function outdated() {
+  const { manifest } = await load(projectPaths());
+  const heads = new Map();
+  let behind = 0;
+  for (const [name, entry] of Object.entries(manifest.skills)) {
+    if (!isMarketEntry(entry) || !entry.repo || !entry.ref) continue;
+    if (!heads.has(entry.repo)) {
+      const head = remoteHead(entry.repo).catch((e) => {
+        console.error(`! update check for ${entry.repo} failed: ${e.message}`);
+      });
+      heads.set(entry.repo, await head);
+    }
+    const head = heads.get(entry.repo);
+    if (head && head !== entry.ref.toLowerCase()) {
+      behind++;
+      console.log(name);
+    }
+  }
+  if (!behind) console.log("No market skill is behind its repo.");
 }
 
 async function available(filter) {
@@ -438,7 +544,7 @@ async function available(filter) {
   const specs = repoSpecs((await load(p)).manifest);
   const pool = await loadPool(specs);
   const rows = [...pool]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareNames(a, b))
     .filter(([n]) => !filter || n.includes(filter.toLowerCase()))
     .flatMap(([name, candidates]) => candidates.map((c) => ({ name, ...c })));
   if (!rows.length) {
@@ -590,8 +696,13 @@ export async function run(argv) {
   switch (cmd) {
     case "init": {
       const isolate = !flags.has("--no-isolate");
+      const stopInheritance = flags.has("--stop-inheritance")
+        ? true
+        : flags.has("--no-stop-inheritance")
+          ? false
+          : undefined;
       const p = projectPaths();
-      const { repos } = await init(p, { isolate, repo: rest[0] });
+      const { repos } = await init(p, { isolate, stopInheritance, repo: rest[0] });
       if (!repos.length && !process.env.SPM_REPO) {
         console.log("Tip: set the skills repo with `spm init <owner/repo>`");
       }
@@ -610,13 +721,18 @@ export async function run(argv) {
     case "uninstall":
     case "remove":
     case "rm":
-      return uninstall(rest);
+      return uninstall(rest, { useGlobal: flags.has("--use-global") });
+    case "enable":
+    case "disable":
+      return setEnabled(rest, cmd === "enable", { all: flags.has("--all") });
+    case "outdated":
+      return outdated();
     case "update":
     case "up":
       return update(rest, { latest, yes });
     case "list":
     case "ls":
-      return list();
+      return list({ all: flags.has("--all") });
     case "repo":
     case "repos":
       return repo(rest, { force });

@@ -138,6 +138,20 @@ async function cloneAt({ url, ref }, dir) {
 }
 
 /**
+ * Asks the remote which commit a spec points at now.
+ *
+ * @param {string} spec Repository spec, as accepted by `parseRepo`.
+ * @returns {Promise<string|undefined>} The commit, or `undefined` for a spec pinned to one or a ref the remote lacks.
+ * @throws {Error} If the remote cannot be reached.
+ */
+export async function remoteHead(spec) {
+  const { url, ref } = parseRepo(spec);
+  if (isSha(ref)) return undefined;
+  const out = await run(["ls-remote", "--", url, ref ?? "HEAD"]);
+  return out.split(/\s+/)[0]?.toLowerCase() || undefined;
+}
+
+/**
  * Pins a repository spec to a commit by replacing any `#ref` suffix.
  *
  * @param {string} spec Repository spec, as accepted by `parseRepo`.

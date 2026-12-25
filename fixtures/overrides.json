@@ -1,0 +1,35 @@
+[
+  {
+    "name": "globals are hidden, user entries stay",
+    "tree": {
+      "global/one/SKILL.md": "---\nname: one\ndescription: d\n---\nbody\n",
+      "global/two-folder/SKILL.md": "---\nname: two\ndescription: d\n---\nbody\n",
+      "global/.hidden/SKILL.md": "---\nname: hidden\ndescription: d\n---\nbody\n",
+      "global/no-skill/README.md": "x"
+    },
+    "settings": {
+      "theme": "x",
+      "skillOverrides": {
+        "keep": "name-only",
+        "mine": "off"
+      }
+    },
+    "isolated": "{\n  \"theme\": \"x\",\n  \"skillOverrides\": {\n    \"keep\": \"name-only\",\n    \"mine\": \"off\",\n    \"one\": \"off\",\n    \"two-folder\": \"off\",\n    \"two\": \"off\"\n  }\n}\n",
+    "restored": "{\n  \"theme\": \"x\",\n  \"skillOverrides\": {\n    \"keep\": \"name-only\",\n    \"mine\": \"off\"\n  }\n}\n"
+  },
+  {
+    "name": "a project skill shadows the global one",
+    "tree": {
+      "global/one/SKILL.md": "---\nname: one\ndescription: d\n---\nbody\n",
+      "global/two/SKILL.md": "---\nname: two\ndescription: d\n---\nbody\n",
+      "project/.claude/skills/one/SKILL.md": "---\nname: one\ndescription: d\n---\nbody\n"
+    },
+    "settings": {
+      "skillOverrides": {
+        "one": "off"
+      }
+    },
+    "isolated": "{\n  \"skillOverrides\": {\n    \"two\": \"off\"\n  }\n}\n",
+    "restored": "{}\n"
+  }
+]

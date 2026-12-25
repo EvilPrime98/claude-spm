@@ -1,0 +1,26 @@
+[
+  {
+    "spec": "owner/repo",
+    "folder": "repo-a2087433"
+  },
+  {
+    "spec": "owner/repo#v1",
+    "folder": "repo-a5e76feb"
+  },
+  {
+    "spec": "owner/repo/skills/x",
+    "folder": "repo-a2087433"
+  },
+  {
+    "spec": "https://github.com/o/my.skills.git",
+    "folder": "my.skills-f9c1d2b4"
+  },
+  {
+    "spec": "git@host:o/r.git",
+    "folder": "r-5eccfeb2"
+  },
+  {
+    "spec": "https://example.com/repo name/",
+    "folder": "repo_name-dc99cdde"
+  }
+]

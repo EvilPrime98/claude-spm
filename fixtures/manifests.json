@@ -1,0 +1,54 @@
+[
+  {
+    "name": "empty",
+    "input": {},
+    "written": "{\n  \"repos\": [],\n  \"skills\": {}\n}\n"
+  },
+  {
+    "name": "legacy format",
+    "input": {
+      "repo": "o/r",
+      "skills": ["b", "a"],
+      "isolate": true
+    },
+    "written": "{\n  \"repos\": [\n    \"o/r\"\n  ],\n  \"skills\": {\n    \"a\": \"o/r\",\n    \"b\": \"o/r\"\n  },\n  \"isolate\": true\n}\n"
+  },
+  {
+    "name": "legacy without a repo",
+    "input": {
+      "skills": ["a"]
+    },
+    "written": "{\n  \"repos\": [],\n  \"skills\": {\n    \"a\": null\n  }\n}\n"
+  },
+  {
+    "name": "duplicate repos",
+    "input": {
+      "repo": "o/r",
+      "repos": ["o/r", "p/q"]
+    },
+    "written": "{\n  \"repos\": [\n    \"o/r\",\n    \"p/q\"\n  ],\n  \"skills\": {}\n}\n"
+  },
+  {
+    "name": "sorted skills, unknown keys kept",
+    "input": {
+      "extra": {
+        "z": 1,
+        "a": 2
+      },
+      "repos": ["o/r"],
+      "skills": {
+        "zeta": "o/r",
+        "Beta": null,
+        "alpha": {
+          "repo": "a/b",
+          "ref": "1",
+          "market": "skillsmp"
+        },
+        "_x": "o/r",
+        "a-b": "o/r"
+      },
+      "isolate": false
+    },
+    "written": "{\n  \"repos\": [\n    \"o/r\"\n  ],\n  \"skills\": {\n    \"_x\": \"o/r\",\n    \"a-b\": \"o/r\",\n    \"alpha\": {\n      \"repo\": \"a/b\",\n      \"ref\": \"1\",\n      \"market\": \"skillsmp\"\n    },\n    \"Beta\": null,\n    \"zeta\": \"o/r\"\n  },\n  \"extra\": {\n    \"z\": 1,\n    \"a\": 2\n  },\n  \"isolate\": false\n}\n"
+  }
+]

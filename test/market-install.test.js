@@ -183,6 +183,23 @@ describe("spm update with market installs", () => {
     out.mockClear();
   });
 
+  it("lists the skill as outdated until it moves", async () => {
+    await run(["outdated"]);
+    expect(printed(out)).toBe("testing");
+    await run(["update", "--latest", "--yes"]);
+    out.mockClear();
+    await run(["outdated"]);
+    expect(printed(out)).toContain("No market skill is behind");
+  });
+
+  it("keeps local edits with --latest when there is nothing newer", async () => {
+    await run(["update", "--latest", "--yes"]);
+    await fs.appendFile(path.join(project, skillFile), "local\n");
+    await run(["update", "--latest", "--yes"]);
+    expect(printed(out)).toContain("local edits kept");
+    expect(await read(skillFile)).toContain("local");
+  });
+
   it("stays on the pinned commit by default", async () => {
     const before = (await manifest()).skills.testing.ref;
     await run(["update"]);
