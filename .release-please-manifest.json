@@ -1,4 +1,4 @@
 {
   ".": "0.9.0",
-  "crates/claude-spm": "0.0.0"
+  "crates/claude-spm": "0.1.0"
 }
