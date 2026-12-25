@@ -18,6 +18,7 @@ import {
   syncOverrides,
   removeOverrides,
   assertSafeName,
+  compareNames,
 } from "./store.js";
 
 const HELP = `spm - install Claude skills from GitHub repos into a project
@@ -438,7 +439,7 @@ async function available(filter) {
   const specs = repoSpecs((await load(p)).manifest);
   const pool = await loadPool(specs);
   const rows = [...pool]
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => compareNames(a, b))
     .filter(([n]) => !filter || n.includes(filter.toLowerCase()))
     .flatMap(([name, candidates]) => candidates.map((c) => ({ name, ...c })));
   if (!rows.length) {

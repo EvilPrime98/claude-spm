@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import readline from "node:readline/promises";
+import { compareNames } from "./store.js";
 
 const CODE_EXT = new Set([
   ".sh",
@@ -40,7 +41,7 @@ export async function inspectSkill(dir) {
   const symlinks = [];
   const walk = async (d) => {
     const entries = (await fs.readdir(d, { withFileTypes: true })).sort((a, b) =>
-      a.name.localeCompare(b.name),
+      compareNames(a.name, b.name),
     );
     for (const e of entries) {
       if (e.name === ".git") continue;

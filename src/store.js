@@ -15,6 +15,13 @@ export const exists = (p) =>
   );
 
 /**
+ * Orders names the same way on every machine; the crate sorts alike, so both hash a skill's files in one order.
+ *
+ * @type {(a: string, b: string) => number}
+ */
+export const compareNames = new Intl.Collator("en").compare;
+
+/**
  * Lists the skill folders directly inside a directory.
  *
  * A skill is a non-hidden directory (or symlink) containing a `SKILL.md` file.
@@ -30,7 +37,7 @@ export async function listSkills(dir) {
     if (e.name.startsWith(".") || !(e.isDirectory() || e.isSymbolicLink())) continue;
     if (await exists(path.join(dir, e.name, "SKILL.md"))) found.push(e.name);
   }
-  return found.sort();
+  return found.sort(compareNames);
 }
 
 /**
@@ -89,7 +96,7 @@ export async function findSkills(root, rootName) {
     const next = [];
     for (const dir of level) {
       const entries = await fs.readdir(dir, { withFileTypes: true });
-      for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+      for (const e of entries.sort((a, b) => compareNames(a.name, b.name))) {
         if (!e.isDirectory() || e.name.startsWith(".") || SKIP.has(e.name)) continue;
         const full = path.join(dir, e.name);
         if (await exists(path.join(full, "SKILL.md"))) continue;
@@ -150,7 +157,7 @@ export async function hashDir(dir) {
   const h = crypto.createHash("sha256");
   const walk = async (d) => {
     const entries = (await fs.readdir(d, { withFileTypes: true })).sort((a, b) =>
-      a.name.localeCompare(b.name),
+      compareNames(a.name, b.name),
     );
     for (const e of entries) {
       if (e.name === ".git") continue;
@@ -199,7 +206,7 @@ async function writeJson(file, data) {
 }
 
 const sortKeys = (obj) =>
-  Object.fromEntries(Object.entries(obj).sort(([a], [b]) => a.localeCompare(b)));
+  Object.fromEntries(Object.entries(obj).sort(([a], [b]) => compareNames(a, b)));
 
 /**
  * Reads the `spm.json` manifest.
@@ -259,7 +266,7 @@ export async function readState(file) {
  */
 export const writeState = (file, state) =>
   writeJson(file, {
-    skills: Object.fromEntries(Object.entries(state.skills).sort(([a], [b]) => a.localeCompare(b))),
+    skills: sortKeys(state.skills),
   });
 
 /**
