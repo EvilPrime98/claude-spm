@@ -17,6 +17,7 @@ import {
   exists,
   syncOverrides,
   removeOverrides,
+  assertSafeName,
 } from "./store.js";
 
 const HELP = `spm - install Claude skills from GitHub repos into a project
@@ -150,6 +151,7 @@ async function installFromMarket(p, cfg, { market, id }, { force, yes }) {
       : null;
   if (!entry) throw new Error(`${hit.name} not found in ${hit.repo}`);
   const [name, [found]] = entry;
+  assertSafeName(name);
   const dest = path.join(p.skillsDir, name);
   if ((await exists(dest)) && !force) {
     return console.log(`• ${name}: already installed (use --force to overwrite)`);
@@ -183,6 +185,7 @@ async function install(allNames, { force, from, yes }) {
     }
   }
   const names = allNames.filter((_, i) => !refs[i]);
+  names.forEach(assertSafeName);
   if (allNames.length && !names.length) return save(p, cfg);
 
   const targets = names.length ? names : Object.keys(manifest.skills);
@@ -264,6 +267,7 @@ async function installGlobal(allNames, { force, from, yes }) {
     }
   }
   const names = allNames.filter((_, i) => !refs[i]);
+  names.forEach(assertSafeName);
   if (!names.length) return;
 
   const specs = repoSpecs(cfg.manifest);
@@ -304,6 +308,7 @@ async function installGlobal(allNames, { force, from, yes }) {
 
 async function uninstall(names) {
   if (!names.length) throw new Error("usage: spm uninstall <skill...>");
+  names.forEach(assertSafeName);
   const p = projectPaths();
   const cfg = await load(p);
   const { manifest, state } = cfg;
@@ -364,6 +369,7 @@ async function doctor({ days, json, yes }) {
 }
 
 async function update(names, { latest, yes }) {
+  names.forEach(assertSafeName);
   const p = projectPaths();
   const cfg = await load(p);
   const { manifest, state } = cfg;
