@@ -2,3 +2,4 @@ node_modules
 *.tgz
 .claude/
 graphify-out/
+target/
