@@ -9,8 +9,6 @@ repository = "https://github.com/EvilPrime98/claude-spm"
 readme = "README.md"
 keywords = ["claude", "claude-code", "skills", "package-manager"]
 categories = ["development-tools"]
-# The fixtures shared with the Node CLI live outside the package.
-exclude = ["src/fixtures.rs"]
 
 [dependencies]
 dirs = "6"

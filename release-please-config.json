@@ -7,7 +7,19 @@
       "include-component-in-tag": false,
       "bump-minor-pre-major": true,
       "bump-patch-for-minor-pre-major": false,
-      "pull-request-title-pattern": "chore(release): ${version}"
+      "pull-request-title-pattern": "chore(release): ${version}",
+      "exclude-paths": ["crates"]
+    },
+    "crates/claude-spm": {
+      "release-type": "rust",
+      "package-name": "claude-spm",
+      "component": "crate",
+      "include-component-in-tag": true,
+      "initial-version": "0.1.0",
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": false,
+      "pull-request-title-pattern": "chore(release): ${component} ${version}"
     }
-  }
+  },
+  "separate-pull-requests": true
 }
