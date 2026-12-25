@@ -61,7 +61,9 @@ function cachePath({ url, ref }) {
 
 async function run(args, cwd) {
   try {
-    return (await git("git", args, { cwd })).stdout.trim();
+    // The cache is spm's own; on Windows it can end up owned by Administrators, which git rejects as "dubious ownership".
+    const trust = cwd ? ["-c", `safe.directory=${cwd.replaceAll("\\", "/")}`] : [];
+    return (await git("git", [...trust, ...args], { cwd })).stdout.trim();
   } catch (e) {
     if (e.code === "ENOENT") throw new Error("git is required but was not found in PATH");
     throw new Error(`git ${args[0]} failed: ${(e.stderr || e.message).trim()}`);

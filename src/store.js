@@ -33,6 +33,28 @@ export async function listSkills(dir) {
   return found.sort();
 }
 
+/**
+ * Whether a name can be joined to a skills folder without leaving it.
+ *
+ * Refuses separators, drive prefixes, control characters and a trailing dot or space (`.`, `..`, and spellings Windows trims down to another folder).
+ *
+ * @param {string} name Skill name from an argument, `spm.json` or front matter.
+ * @returns {boolean} `true` when the name is a single, ordinary folder name.
+ */
+export const isSafeName = (name) =>
+  typeof name === "string" && name !== "" && !/[/\\:\u0000-\u001f]|[. ]$/.test(name);
+
+/**
+ * Throws on a name that `isSafeName` refuses.
+ *
+ * @param {string} name Skill name.
+ * @returns {void}
+ * @throws {Error} If the name could reach outside the skills folder.
+ */
+export function assertSafeName(name) {
+  if (!isSafeName(name)) throw new Error(`"${name}" is not a valid skill name`);
+}
+
 const SKIP = new Set(["node_modules", "dist", "build"]);
 const MAX_DEPTH = 6;
 
@@ -53,8 +75,8 @@ export async function findSkills(root, rootName) {
   const found = new Map();
   if (await exists(path.join(root, "SKILL.md"))) {
     const declared = (await readName(root)) ?? "";
-    const name = /^[\w.-]+$/.test(declared) ? declared : rootName;
-    return name ? found.set(name, root) : found;
+    const name = /^[\w.-]+$/.test(declared) && isSafeName(declared) ? declared : rootName;
+    return isSafeName(name) ? found.set(name, root) : found;
   }
   const add = async (dir) => {
     for (const name of await listSkills(dir)) {
@@ -194,6 +216,7 @@ export async function readManifest(file) {
   const pinned = Array.isArray(skills)
     ? Object.fromEntries(skills.map((n) => [n, pool[0] ?? null]))
     : (skills ?? {});
+  Object.keys(pinned).forEach(assertSafeName);
   return { ...rest, repos: pool, skills: sortKeys(pinned) };
 }
 
