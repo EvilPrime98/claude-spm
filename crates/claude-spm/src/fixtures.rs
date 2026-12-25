@@ -122,6 +122,45 @@ fn overrides() {
 }
 
 #[test]
+fn inheritance() {
+    for (i, case) in fixture("inheritance").iter().enumerate() {
+        let root = plant(&format!("inherit{i}"), &case["tree"]);
+        let project = root.join(text(&case["project"]));
+        let claude = project.join(".claude");
+        fs::create_dir_all(&claude).unwrap();
+        let settings = claude.join("settings.json");
+        fs::write(&settings, case["settings"].to_string()).unwrap();
+        let cfg = Config {
+            global_dir: root.join("global"),
+            claude_dir: root.join("claude"),
+            ..Config::from_env()
+        };
+        let skills = claude.join("skills");
+        let overrides = || json!(store::read_overrides(&settings));
+        let listed: Vec<Value> = store::list_inherited(&cfg, &settings, &project, &skills)
+            .iter()
+            .map(|s| {
+                let source = s.source.strip_prefix(&root).unwrap();
+                json!({
+                    "name": s.name,
+                    "description": s.description,
+                    "source": source.to_string_lossy().replace('\\', "/"),
+                    "enabled": s.enabled,
+                    "globalClash": s.global_clash,
+                })
+            })
+            .collect();
+        let name = &case["name"];
+        assert_eq!(json!(listed), case["listed"], "{name}");
+        store::sync_inherited(&cfg, &settings, &project, &skills).unwrap();
+        assert_eq!(overrides(), case["stopped"], "{name}");
+        store::restore_inherited(&cfg, &settings, &project, None).unwrap();
+        assert_eq!(overrides(), case["restored"], "{name}");
+        let _ = fs::remove_dir_all(root);
+    }
+}
+
+#[test]
 fn doctor_reports() {
     for (i, case) in fixture("doctor").iter().enumerate() {
         let root = plant(&format!("doctor{i}"), &case["tree"]);

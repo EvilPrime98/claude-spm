@@ -12,6 +12,15 @@ export const globalSkillsDir = () =>
   process.env.SPM_GLOBAL_DIR ?? path.join(os.homedir(), ".claude", "skills");
 
 /**
+ * Resolves Claude Code's own folder, which holds the transcripts.
+ *
+ * Uses `SPM_CLAUDE_DIR` when set, otherwise `~/.claude`.
+ *
+ * @returns {string} Absolute path to the folder.
+ */
+export const claudeHome = () => process.env.SPM_CLAUDE_DIR ?? path.join(os.homedir(), ".claude");
+
+/**
  * Resolves the directory used to cache cloned skill repositories.
  *
  * Uses `SPM_CACHE_DIR` when set, otherwise `~/.cache/spm`.

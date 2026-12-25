@@ -1,0 +1,87 @@
+[
+  {
+    "name": "parents up to the git root",
+    "tree": {
+      ".claude/skills/above-root/SKILL.md": "---\nname: above-root\ndescription: about above-root\n---\nbody\n",
+      "repo/.claude/skills/far/SKILL.md": "---\nname: far\ndescription: about far\n---\nbody\n",
+      "repo/.claude/skills/dup/SKILL.md": "---\nname: dup\ndescription: about dup\n---\nbody\n",
+      "repo/.claude/skills/shared/SKILL.md": "---\nname: shared\ndescription: about shared\n---\nbody\n",
+      "repo/mid/.claude/skills/dup/SKILL.md": "---\nname: dup\ndescription: about dup\n---\nbody\n",
+      "repo/mid/.claude/skills/own/SKILL.md": "---\nname: own\ndescription: about own\n---\nbody\n",
+      "repo/mid/app/.claude/skills/own/SKILL.md": "---\nname: own\ndescription: about own\n---\nbody\n",
+      "global/shared/SKILL.md": "---\nname: shared\ndescription: about shared\n---\nbody\n",
+      "repo/.git/HEAD": "ref\n"
+    },
+    "project": "repo/mid/app",
+    "settings": {
+      "skillOverrides": {
+        "own": "off"
+      }
+    },
+    "listed": [
+      {
+        "name": "dup",
+        "description": "about dup",
+        "source": "repo/mid",
+        "enabled": true,
+        "globalClash": false
+      },
+      {
+        "name": "far",
+        "description": "about far",
+        "source": "repo",
+        "enabled": true,
+        "globalClash": false
+      },
+      {
+        "name": "shared",
+        "description": "about shared",
+        "source": "repo",
+        "enabled": false,
+        "globalClash": true
+      }
+    ],
+    "stopped": {
+      "dup": "off",
+      "far": "off"
+    },
+    "restored": {}
+  },
+  {
+    "name": "nothing at the git root",
+    "tree": {
+      ".claude/skills/above-root/SKILL.md": "---\nname: above-root\ndescription: about above-root\n---\nbody\n",
+      "repo/.claude/skills/far/SKILL.md": "---\nname: far\ndescription: about far\n---\nbody\n",
+      "repo/.claude/skills/dup/SKILL.md": "---\nname: dup\ndescription: about dup\n---\nbody\n",
+      "repo/.claude/skills/shared/SKILL.md": "---\nname: shared\ndescription: about shared\n---\nbody\n",
+      "repo/mid/.claude/skills/dup/SKILL.md": "---\nname: dup\ndescription: about dup\n---\nbody\n",
+      "repo/mid/.claude/skills/own/SKILL.md": "---\nname: own\ndescription: about own\n---\nbody\n",
+      "repo/mid/app/.claude/skills/own/SKILL.md": "---\nname: own\ndescription: about own\n---\nbody\n",
+      "global/shared/SKILL.md": "---\nname: shared\ndescription: about shared\n---\nbody\n",
+      "repo/.git/HEAD": "ref\n"
+    },
+    "project": "repo",
+    "settings": {},
+    "listed": [],
+    "stopped": {},
+    "restored": {}
+  },
+  {
+    "name": "nothing outside a repo",
+    "tree": {
+      ".claude/skills/above-root/SKILL.md": "---\nname: above-root\ndescription: about above-root\n---\nbody\n",
+      "repo/.claude/skills/far/SKILL.md": "---\nname: far\ndescription: about far\n---\nbody\n",
+      "repo/.claude/skills/dup/SKILL.md": "---\nname: dup\ndescription: about dup\n---\nbody\n",
+      "repo/.claude/skills/shared/SKILL.md": "---\nname: shared\ndescription: about shared\n---\nbody\n",
+      "repo/mid/.claude/skills/dup/SKILL.md": "---\nname: dup\ndescription: about dup\n---\nbody\n",
+      "repo/mid/.claude/skills/own/SKILL.md": "---\nname: own\ndescription: about own\n---\nbody\n",
+      "repo/mid/app/.claude/skills/own/SKILL.md": "---\nname: own\ndescription: about own\n---\nbody\n",
+      "global/shared/SKILL.md": "---\nname: shared\ndescription: about shared\n---\nbody\n"
+    },
+    "project": "repo/mid/app",
+    "settings": {},
+    "listed": [],
+    "stopped": {},
+    "restored": {}
+  }
+]

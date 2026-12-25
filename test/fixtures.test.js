@@ -9,7 +9,11 @@ import { parseRepo } from "../src/repo.js";
 import {
   compareNames,
   hashDir,
+  listInherited,
   readManifest,
+  readOverrides,
+  restoreInherited,
+  syncInherited,
   removeOverrides,
   syncOverrides,
   writeManifest,
@@ -72,6 +76,28 @@ describe("shared fixtures", () => {
     expect(await fs.readFile(settingsFile, "utf8")).toBe(c.isolated);
     await removeOverrides(settingsFile, globalDir);
     expect(await fs.readFile(settingsFile, "utf8")).toBe(c.restored);
+  });
+
+  it.each(fixture("inheritance"))("inheritance: $name", async (c) => {
+    const project = at(c.project);
+    const settingsFile = path.join(project, ".claude", "settings.json");
+    await write({ ...c.tree, [`${c.project}/.claude/settings.json`]: JSON.stringify(c.settings) });
+    const options = {
+      project,
+      settingsFile,
+      globalDir: at("global"),
+      claudeDir: at("claude"),
+      localDir: path.join(project, ".claude", "skills"),
+    };
+    const listed = (await listInherited(options)).map((s) => ({
+      ...s,
+      source: path.relative(root, s.source).replaceAll("\\", "/"),
+    }));
+    expect(listed).toEqual(c.listed);
+    await syncInherited(options);
+    expect(await readOverrides(settingsFile)).toEqual(c.stopped);
+    await restoreInherited(options);
+    expect(await readOverrides(settingsFile)).toEqual(c.restored);
   });
 
   it.each(fixture("doctor"))("doctor: $name", async (c) => {

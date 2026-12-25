@@ -3,7 +3,9 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
-import { listSkills, skillNames, exists } from "./store.js";
+import { listSkills, skillNames, exists, parseSkill, readOverrides } from "./store.js";
+
+export { parseSkill, readOverrides };
 
 const STOPWORDS = new Set(
   "the and for with this that use used using when user users you your from into any not are can has have will its it's all also than then them their there these those such only other more most some what which who how why where about over under after before while should would could may might must does did done being been was were out off per via etc".split(
@@ -55,32 +57,6 @@ export function findOverlaps(docs) {
     }
   }
   return pairs.sort((p, q) => q.score - p.score);
-}
-
-/**
- * Splits a `SKILL.md` into its always-loaded front matter fields and the rest.
- *
- * @param {string} text Contents of a `SKILL.md`.
- * @returns {{name: string, description: string, body: string}} Fields; missing ones are empty strings.
- */
-export function parseSkill(text) {
-  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
-  const front = m?.[1] ?? "";
-  const field = (key) => {
-    const m = front.match(new RegExp(`^${key}:[ \\t]*(.*)$((?:\\r?\\n[ \\t]+.*)*)`, "m"));
-    if (!m) return "";
-    const first = /^[>|][+-]?$/.test(m[1].trim()) ? "" : m[1];
-    const text = [first, ...m[2].split(/\r?\n/)]
-      .map((l) => l.trim())
-      .filter(Boolean)
-      .join(" ");
-    return text.replace(/^["']|["']$/g, "");
-  };
-  return {
-    name: field("name"),
-    description: field("description"),
-    body: text.slice(m?.[0].length ?? 0),
-  };
 }
 
 /**
@@ -297,18 +273,4 @@ export async function disableGlobal(settingsFile, names) {
   };
   await fs.mkdir(path.dirname(settingsFile), { recursive: true });
   await fs.writeFile(settingsFile, JSON.stringify(settings, null, 2) + "\n");
-}
-
-/**
- * Reads `skillOverrides` from the project's settings.
- *
- * @param {string} settingsFile Path to the project's `settings.json`.
- * @returns {Promise<Object<string, string>>} The overrides; empty if the file is missing or unreadable.
- */
-export async function readOverrides(settingsFile) {
-  try {
-    return JSON.parse(await fs.readFile(settingsFile, "utf8")).skillOverrides ?? {};
-  } catch {
-    return {};
-  }
 }

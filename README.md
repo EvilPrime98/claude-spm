@@ -61,12 +61,15 @@ spm list                 # show skills installed in this project
 | `spm uninstall <skill>`        | Remove skills from the project (aliases: `rm`, `remove`)                     |
 | `spm install <market>:<skill>` | Review and install a skill from a market, pinned to a commit                 |
 | `spm update [skill...]`        | Re-copy installed skills from the repo (`--latest` moves market skills)      |
-| `spm list`                     | Skills installed in this project (alias: `ls`)                               |
+| `spm list`                     | Skills installed in this project (alias: `ls`; `--all` adds global ones)     |
+| `spm enable <skill...>`        | Turn skills on for this project (`--all`: every global skill)                |
+| `spm disable <skill...>`       | Turn skills off for this project (`--all`: every global skill)               |
+| `spm outdated`                 | Market skills whose repo has moved past the pinned commit                    |
 | `spm available [filter]`       | Skills available in the pool                                                 |
 | `spm search <term>`            | Search the skill markets (`--market <id>` to pick one)                       |
 | `spm doctor`                   | Report what the visible skills cost in context, offer to remove unused ones  |
 
-Options: `-f, --force` overwrite an existing local skill; `--from <repo>` with `install` takes the skills from that repo of the pool (or from a market id); `-y, --yes` skips the review prompt of market installs (with `doctor`, removes every flagged skill without asking); `--latest` with `update` moves market skills to the newest commit; `-g, --global` with `install` copies skills into the global folder; `--no-isolate` with `init` keeps global skills visible; `--days <n>` with `doctor` sets the usage window (default 60); `--json` with `doctor` prints the report and changes nothing; `-v, --version` print the spm version; `-h, --help`.
+Options: `-f, --force` overwrite an existing local skill; `--from <repo>` with `install` takes the skills from that repo of the pool (or from a market id); `-y, --yes` skips the review prompt of market installs (with `doctor`, removes every flagged skill without asking); `--latest` with `update` moves market skills to the newest commit; `-g, --global` with `install` copies skills into the global folder; `--no-isolate` with `init` keeps global skills visible; `--days <n>` with `doctor` sets the usage window (default 60); `--json` with `doctor` prints the report and changes nothing; `--use-global` with `uninstall` also turns the global skill of that name back on; `--stop-inheritance` with `init` hides the skills Claude Code would inherit from parent folders (`--no-stop-inheritance` shows them again); `-v, --version` print the spm version; `-h, --help`.
 
 ## Context cost
 
@@ -117,6 +120,10 @@ Environment:
 - `SPM_CACHE_DIR` sets where repos are cloned (default `~/.cache/spm`).
 - `SPM_GLOBAL_DIR` sets the global skills folder that isolation hides (default `~/.claude/skills`).
 - `SKILLSMP_API_KEY` is an optional SkillsMP API key.
+
+## Rust library
+
+The same core is available as a Cargo package in [`crates/claude-spm`](crates/claude-spm). Both read and write the same files, and the cases in [`fixtures/`](fixtures) keep them in step.
 
 ## Development
 

@@ -118,15 +118,39 @@ async function readName(dir) {
 }
 
 /**
- * Reads the `description` field from a skill's `SKILL.md` front matter.
+ * Splits a `SKILL.md` into its always-loaded front matter fields and the rest.
+ *
+ * @param {string} text Contents of a `SKILL.md`.
+ * @returns {{name: string, description: string, body: string}} Fields; missing ones are empty strings.
+ */
+export function parseSkill(text) {
+  const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+  const front = m?.[1] ?? "";
+  const field = (key) => {
+    const m = front.match(new RegExp(`^${key}:[ \\t]*(.*)$((?:\\r?\\n[ \\t]+.*)*)`, "m"));
+    if (!m) return "";
+    const first = /^[>|][+-]?$/.test(m[1].trim()) ? "" : m[1];
+    const text = [first, ...m[2].split(/\r?\n/)]
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .join(" ");
+    return text.replace(/^["']|["']$/g, "");
+  };
+  return {
+    name: field("name"),
+    description: field("description"),
+    body: text.slice(m?.[0].length ?? 0),
+  };
+}
+
+/**
+ * Reads the `description` field from a skill's `SKILL.md` front matter, folded and literal scalars included.
  *
  * @param {string} skillDir Skill directory.
  * @returns {Promise<string>} The description, or an empty string if none is found.
  */
 export async function describe(skillDir) {
-  const text = await fs.readFile(path.join(skillDir, "SKILL.md"), "utf8");
-  const m = text.match(/^description:\s*(.+)$/m);
-  return m ? m[1].trim().replace(/^["']|["']$/g, "") : "";
+  return parseSkill(await fs.readFile(path.join(skillDir, "SKILL.md"), "utf8")).description;
 }
 
 /**
@@ -329,4 +353,166 @@ export async function removeOverrides(settingsFile, globalDir) {
   }
   if (!Object.keys(settings.skillOverrides).length) delete settings.skillOverrides;
   await fs.writeFile(settingsFile, JSON.stringify(settings, null, 2) + "\n");
+}
+
+/**
+ * Reads `skillOverrides` from the project's settings.
+ *
+ * @param {string} settingsFile Path to the project's `settings.json`.
+ * @returns {Promise<Object<string, string>>} The overrides; empty if the file is missing or unreadable.
+ */
+export async function readOverrides(settingsFile) {
+  try {
+    return JSON.parse(await fs.readFile(settingsFile, "utf8")).skillOverrides ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Turns one skill off or back on in the project's `skillOverrides`. Only an `"off"` entry is removed; `skillOverrides` goes away once empty.
+ *
+ * @param {string} settingsFile Path to the project's `settings.json`.
+ * @param {string} name Skill name.
+ * @param {boolean} off Whether to hide the skill.
+ * @returns {Promise<void>}
+ * @throws {Error} If the settings file exists but cannot be parsed.
+ */
+export async function setOverride(settingsFile, name, off) {
+  const settings = await readJson(settingsFile, {});
+  const overrides = { ...settings.skillOverrides };
+  if (off) overrides[name] = "off";
+  else if (overrides[name] === "off") delete overrides[name];
+  if (Object.keys(overrides).length) settings.skillOverrides = overrides;
+  else delete settings.skillOverrides;
+  await writeJson(settingsFile, settings);
+}
+
+/** Every name of every skill in `dir`. */
+async function namesIn(dir) {
+  const names = new Set();
+  for (const folder of await listSkills(dir)) {
+    for (const n of await skillNames(dir, folder)) names.add(n);
+  }
+  return names;
+}
+
+/**
+ * Lists the global skills the project does not shadow.
+ *
+ * @param {Object} options Options.
+ * @param {string} options.settingsFile Path to the project's `settings.json`.
+ * @param {string} options.globalDir Global skills directory.
+ * @param {string} options.localDir Project skills directory.
+ * @returns {Promise<{name: string, enabled: boolean}[]>} One entry per name.
+ */
+export async function listGlobals({ settingsFile, globalDir, localDir }) {
+  const shadowed = await namesIn(localDir);
+  const overrides = await readOverrides(settingsFile);
+  return [...(await namesIn(globalDir))]
+    .filter((name) => !shadowed.has(name))
+    .map((name) => ({ name, enabled: overrides[name] !== "off" }));
+}
+
+/** The folders above `project`, up to its git root, whose skills Claude Code would inherit. */
+async function parentFolders(project, { globalDir, claudeDir }) {
+  const above = [];
+  let dir = path.resolve(project);
+  while (!(await exists(path.join(dir, ".git")))) {
+    const up = path.dirname(dir);
+    if (up === dir) return [];
+    above.push(up);
+    dir = up;
+  }
+  // `above` stops at the git root, or is empty when the project is the root.
+  const real = (p) => fs.realpath(p).catch(() => p);
+  const globals = [await real(globalDir), await real(path.join(claudeDir, "skills"))];
+  const found = [];
+  for (const parent of above) {
+    if (!globals.includes(await real(path.join(parent, ".claude", "skills")))) found.push(parent);
+  }
+  return found;
+}
+
+/** Skill name to the closest parent folder that provides it, in name order. */
+async function parentSkills(options) {
+  const found = new Map();
+  for (const source of await parentFolders(options.project, options)) {
+    const dir = path.join(source, ".claude", "skills");
+    for (const folder of await listSkills(dir)) {
+      for (const name of await skillNames(dir, folder)) {
+        if (!found.has(name)) found.set(name, { source, dir: path.join(dir, folder) });
+      }
+    }
+  }
+  return new Map([...found].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
+/**
+ * @typedef {Object} Inheritance
+ * @property {string} project Project root.
+ * @property {string} settingsFile Path to the project's `settings.json`.
+ * @property {string} globalDir Global skills directory.
+ * @property {string} claudeDir Claude Code's folder.
+ * @property {string} localDir Project skills directory.
+ */
+
+/**
+ * Lists the skills the project inherits from parent folders.
+ *
+ * @param {Inheritance} options Options.
+ * @returns {Promise<{name: string, description: string, source: string, enabled: boolean, globalClash: boolean}[]>} Skills not shadowed by the project; a global skill of the same name wins over an inherited one.
+ */
+export async function listInherited(options) {
+  const local = await namesIn(options.localDir);
+  const global = await namesIn(options.globalDir);
+  const overrides = await readOverrides(options.settingsFile);
+  const found = [];
+  for (const [name, { source, dir }] of await parentSkills(options)) {
+    if (local.has(name)) continue;
+    const globalClash = global.has(name);
+    found.push({
+      name,
+      description: await describe(dir),
+      source,
+      enabled: !globalClash && overrides[name] !== "off",
+      globalClash,
+    });
+  }
+  return found.sort((a, b) => compareNames(a.name, b.name));
+}
+
+/**
+ * Turns off every inherited skill, for projects with `stopInheritance`. Names the project or the global folder also has are left to those.
+ *
+ * @param {Inheritance} options Options.
+ * @returns {Promise<void>}
+ */
+export async function syncInherited(options) {
+  const local = await namesIn(options.localDir);
+  const global = await namesIn(options.globalDir);
+  const overrides = await readOverrides(options.settingsFile);
+  for (const name of (await parentSkills(options)).keys()) {
+    const off = !local.has(name);
+    if (off !== (overrides[name] === "off") && !global.has(name)) {
+      await setOverride(options.settingsFile, name, off);
+    }
+  }
+}
+
+/**
+ * Turns inherited skills back on: all of them, or only `only`.
+ *
+ * @param {Inheritance} options Options.
+ * @param {string} [only] The one name to restore.
+ * @returns {Promise<void>}
+ */
+export async function restoreInherited(options, only) {
+  const global = await namesIn(options.globalDir);
+  const overrides = await readOverrides(options.settingsFile);
+  for (const name of (await parentSkills(options)).keys()) {
+    if ((only === undefined || only === name) && !global.has(name) && overrides[name] === "off") {
+      await setOverride(options.settingsFile, name, false);
+    }
+  }
 }
