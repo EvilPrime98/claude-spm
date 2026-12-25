@@ -262,3 +262,30 @@ impl DoctorReport {
         self.skills.iter().map(|s| s.body_tokens).sum()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn manifest_parses_partial_files() {
+        let m: SpmManifest = serde_json::from_str(
+            r#"{"repos":["a/b"],"skills":{"x":"https://github.com/a/b","y":{"source":"m:y"}},"isolate":false}"#,
+        )
+        .unwrap();
+        assert_eq!(m.repos, vec!["a/b"]);
+        assert_eq!(m.source_of("x").as_deref(), Some("https://github.com/a/b"));
+        assert_eq!(m.source_of("y").as_deref(), Some("m:y"));
+        let empty: SpmManifest = serde_json::from_str("{}").unwrap();
+        assert!(empty.skills.is_empty());
+    }
+
+    #[test]
+    fn doctor_report_sums_description_tokens() {
+        let r: DoctorReport = serde_json::from_str(
+            r#"{"days":60,"skills":[{"name":"a","descriptionTokens":10,"bodyTokens":5},{"name":"b","descriptionTokens":7}]}"#,
+        )
+        .unwrap();
+        assert_eq!(r.description_tokens(), 17);
+    }
+}
